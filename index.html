@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10201d">
+  <title>Live Ward Board | Ward Streetlight &amp; Water-Leak Alert</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    :root{--ink:#172522;--muted:#73817c;--paper:#f5f7f5;--green:#36c477;--line:#e6ebe8}
+    body{background:var(--paper);color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+    .navbar{background:#10201d;min-height:72px}.brand-mark{width:35px;height:35px;border-radius:11px;background:#193a30;color:#63e39c;display:grid;place-items:center;font-size:19px}
+    .navbar-brand{font-size:.98rem;font-weight:650;letter-spacing:-.02em}.btn-report{background:var(--green);border:0;color:#0d291a;font-weight:700;border-radius:9px;padding:.65rem 1rem}.btn-report:hover{background:#52d68c;color:#0d291a}
+    .page-shell{max-width:1120px}.eyebrow{color:#19854e;font-size:.72rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase}.page-title{font-size:clamp(2rem,4vw,2.7rem);font-weight:750;letter-spacing:-.055em}.intro{color:var(--muted);max-width:560px}
+    .summary{background:#fff;border:1px solid var(--line);border-radius:14px;padding:17px 19px;min-width:130px}.summary-label{color:var(--muted);font-size:.76rem}.summary-value{font-size:1.45rem;font-weight:750;letter-spacing:-.04em}
+    .filter-bar{display:flex;flex-wrap:wrap;gap:8px}.filter-btn{border:1px solid #dce4df;background:#fff;color:#586761;padding:.55rem .9rem;border-radius:999px;font-weight:650;font-size:.86rem;transition:.18s}.filter-btn:hover{border-color:#9bb6a6;color:#1c6940}.filter-btn.active{background:#18382d;border-color:#18382d;color:white}
+    .issue-card{height:100%;background:#fff;border:1px solid var(--line);border-radius:15px;padding:20px;transition:transform .18s,box-shadow .18s}.issue-card:hover{transform:translateY(-2px);box-shadow:0 12px 28px #18382d0b}.issue-top{display:flex;justify-content:space-between;align-items:center;gap:8px}.type-badge,.priority-badge,.status-badge{font-size:.69rem;letter-spacing:.035em;font-weight:800;padding:.42rem .62rem;border-radius:6px}.type-water{background:#e3f3ff;color:#1670b6}.type-light{background:#fff3cc;color:#946700}.priority-high{background:#ffe4e3;color:#c53632}.priority-normal{background:#edf1ee;color:#607069}.status-reported{color:#c53632}.status-fixed{color:#23854f}.card-title{font-weight:750;font-size:1.08rem;letter-spacing:-.025em;margin:19px 0 4px}.spot-line{color:#77847e;font-size:.83rem}.spot-icon{color:#26a45c}.description{font-size:.9rem;line-height:1.55;color:#596761;min-height:43px;margin:16px 0 18px}.card-footer-row{border-top:1px solid #edf0ee;padding-top:15px;display:flex;justify-content:space-between;align-items:center;gap:10px}.status-wrap{display:flex;align-items:center;gap:7px;font-size:.75rem;font-weight:800;letter-spacing:.05em}.status-dot{width:7px;height:7px;border-radius:50%;background:#ee5c55}.status-dot.fixed{background:#2ab46a}.btn-fix{background:#17382d;color:#fff;border:0;border-radius:8px;font-weight:700;font-size:.78rem;padding:.58rem .8rem}.btn-fix:hover{background:#24563e;color:#fff}.btn-fixed{background:#edf5ef;color:#338054;border:0;border-radius:8px;font-weight:700;font-size:.78rem;padding:.58rem .8rem}.empty-state{grid-column:1/-1;border:1px dashed #ccd8d0;background:#fff;border-radius:14px;padding:48px 20px;text-align:center;color:var(--muted)}
+    @media(max-width:575px){.navbar-brand{font-size:.82rem}.btn-report{padding:.55rem .7rem;font-size:.8rem}.summary{min-width:0;flex:1}.summary-row{width:100%}}
+  </style>
+</head>
+<body>
+  <nav class="navbar navbar-dark">
+    <div class="container page-shell d-flex align-items-center justify-content-between gap-3">
+      <a class="navbar-brand d-flex align-items-center gap-2 mb-0" href="index.html"><span class="brand-mark" aria-hidden="true">⌁</span><span>Ward Streetlight &amp; Water-Leak Alert</span></a>
+      <a class="btn btn-report" href="report.html">＋ Report Issue</a>
+    </div>
+  </nav>
+  <main class="container page-shell py-5">
+    <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-end gap-4 mb-4">
+      <div><div class="eyebrow mb-2">Community infrastructure</div><h1 class="page-title mb-2">Live Ward Board</h1><p class="intro mb-0">A clear view of reported streetlight and water issues across your ward.</p></div>
+      <div class="d-flex gap-2 summary-row"><div class="summary"><div class="summary-label">Open issues</div><div class="summary-value" id="open-count">0</div></div><div class="summary"><div class="summary-label">Resolved</div><div class="summary-value" id="fixed-count">0</div></div></div>
+    </div>
+    <section aria-label="Issue filters" class="mb-4"><div class="filter-bar" id="filters"><button class="filter-btn active" data-filter="all">All</button><button class="filter-btn" data-filter="Water Leak">Water Leak</button><button class="filter-btn" data-filter="Streetlight">Streetlight</button><button class="filter-btn" data-filter="high">High Priority</button></div></section>
+    <section aria-label="Ward issues"><div class="row g-3" id="issue-grid"></div></section>
+  </main>
+  <script>
+    const STORAGE_KEY = 'ward-alert-issues';
+    const starterIssues = [
+      {id:'sample-1',type:'Water Leak',priority:'High',area:'Ward 04 · Green Park',spot:'Maple Street, near the community hall',status:'REPORTED',description:'Water is leaking steadily from a cracked roadside pipe and pooling near the crossing.'},
+      {id:'sample-2',type:'Streetlight',priority:'Normal',area:'Ward 02 · Lakeview',spot:'Oak Avenue, pole 18',status:'REPORTED',description:'Streetlight is not turning on after sunset, leaving this stretch quite dark.'},
+      {id:'sample-3',type:'Streetlight',priority:'High',area:'Ward 07 · Market South',spot:'Market Road, opposite bus stop',status:'FIXED',description:'Flickering streetlight was reported by residents and has now been repaired.'}
+    ];
+    function loadIssues(){
+      try { const saved=localStorage.getItem(STORAGE_KEY); if(saved!==null){const parsed=JSON.parse(saved);if(Array.isArray(parsed))return parsed;} }
+      catch(error){console.warn('Could not read saved ward issues.',error)}
+      localStorage.setItem(STORAGE_KEY,JSON.stringify(starterIssues)); return starterIssues;
+    }
+    let issues=loadIssues(); let activeFilter='all';
+    const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+    function render(){
+      const grid=document.getElementById('issue-grid');
+      document.getElementById('open-count').textContent=issues.filter(issue=>issue.status!=='FIXED').length;
+      document.getElementById('fixed-count').textContent=issues.filter(issue=>issue.status==='FIXED').length;
+      const visible=issues.filter(issue=>activeFilter==='all'||(activeFilter==='high'?issue.priority==='High':issue.type===activeFilter));
+      if(!visible.length){grid.innerHTML='<div class="empty-state">No issues match this filter yet.</div>';return;}
+      grid.innerHTML=visible.map(issue=>{
+        const fixed=issue.status==='FIXED'; const water=issue.type==='Water Leak';
+        return `<div class="col-12 col-md-6 col-lg-4"><article class="issue-card">
+          <div class="issue-top"><span class="type-badge ${water?'type-water':'type-light'}">${escapeHtml(issue.type)}</span><span class="priority-badge ${issue.priority==='High'?'priority-high':'priority-normal'}">${escapeHtml(issue.priority)} priority</span></div>
+          <h2 class="card-title">${escapeHtml(issue.area)}</h2><div class="spot-line"><span class="spot-icon">⌖</span> &nbsp;${escapeHtml(issue.spot)}</div>
+          <p class="description">${escapeHtml(issue.description)}</p>
+          <div class="card-footer-row"><span class="status-wrap ${fixed?'status-fixed':'status-reported'}"><span class="status-dot ${fixed?'fixed':''}"></span>${fixed?'FIXED':'REPORTED'}</span>
+          ${fixed?'<button class="btn-fixed" disabled>Resolved</button>':`<button class="btn-fix" data-fix="${escapeHtml(issue.id)}">Mark Fixed</button>`}</div>
+        </article></div>`;
+      }).join('');
+    }
+    document.getElementById('filters').addEventListener('click',event=>{const button=event.target.closest('[data-filter]');if(!button)return;activeFilter=button.dataset.filter;document.querySelectorAll('.filter-btn').forEach(item=>item.classList.toggle('active',item===button));render();});
+    document.getElementById('issue-grid').addEventListener('click',event=>{const button=event.target.closest('[data-fix]');if(!button)return;issues=issues.map(issue=>issue.id===button.dataset.fix?{...issue,status:'FIXED'}:issue);localStorage.setItem(STORAGE_KEY,JSON.stringify(issues));render();});
+    render();
+  </script>
+</body>
+</html>
